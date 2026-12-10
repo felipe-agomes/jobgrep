@@ -80,8 +80,7 @@ def test_empty_file(tmp_path: Path) -> None:
 def test_load_searches(repo_root: Path) -> None:
     searches = load_searches(repo_root / "searches.yaml")
 
-    assert len(searches) == 1
-    assert searches[0].connector == "example"
+    assert [search.connector for search in searches] == ["example", "nttdata", "nexti"]
     assert searches[0].terms == ["developer"]
 
 
