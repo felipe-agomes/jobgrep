@@ -1,7 +1,10 @@
-.PHONY: install hooks test lint format format-check typecheck check pre-commit validate clean
+.PHONY: install browsers hooks test lint format format-check typecheck check pre-commit validate clean
 
 install:
 	uv sync
+
+browsers:
+	uv run playwright install chromium
 
 hooks:
 	uv run pre-commit install

@@ -4,8 +4,9 @@ Configurable job listing scraper driven by declarative YAML **connectors**.
 Each connector describes how to search a portal, walk through the result
 pages and extract job details. Results are exported to a report.
 
-> Status: stage 1 (foundation). Schema, configuration loading and CLI
-> validation are implemented. The scraper engine arrives in stage 2.
+> Status: stage 2 (engine). Schema, configuration loading, CLI validation and
+> the Playwright action engine are implemented. List/detail flows and reporting
+> arrive in the next stages.
 
 ## Requirements
 
@@ -16,7 +17,15 @@ pages and extract job details. Results are exported to a report.
 
 ```bash
 uv sync
+uv run playwright install chromium
 ```
+
+On Linux/WSL, install the browser system dependencies once:
+
+```bash
+sudo env "PATH=$PATH" uv run playwright install-deps chromium
+```
+
 
 ## Usage
 

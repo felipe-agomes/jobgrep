@@ -28,5 +28,8 @@ jobs:
       - name: Type check
         run: uv run basedpyright
 
+      - name: Install Playwright browser
+        run: uv run playwright install --with-deps chromium
+
       - name: Tests
         run: uv run pytest
