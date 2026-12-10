@@ -225,6 +225,22 @@ async def test_url_template_mode(page: Page, repo_root: Path) -> None:
     assert links == ["https://jobs.test/job-1", "https://jobs.test/job-2"]
 
 
+async def test_url_template_stops_when_no_new_links(page: Page, repo_root: Path) -> None:
+    base = (repo_root / "tests/e2e/html_mocks").resolve().as_uri()
+    template = base + "/pagination-1.html"
+
+    links = await extract_all_pages(
+        page,
+        pagination(
+            PaginationMode.URL_TEMPLATE,
+            url_template=template,
+            max_pages=5,
+        ),
+    )
+
+    assert links == ["https://jobs.test/job-1"]
+
+
 async def test_stops_when_page_does_not_change(page: Page) -> None:
     await page.set_content(
         """

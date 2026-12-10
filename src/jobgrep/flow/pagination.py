@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from time import monotonic
 
@@ -43,7 +44,7 @@ async def extract_all_pages(
 
 async def _by_next(page: Page, pagination: Pagination, found: Deduplicator) -> None:
     for index in range(pagination.max_pages):
-        raw_count = await _collect(page, pagination.extract, found)
+        raw_count, _ = await _collect(page, pagination.extract, found)
         if raw_count == 0:
             break
 
@@ -82,18 +83,24 @@ async def _by_url_template(
         if absolute is None:
             break
 
+        logger.debug("template page %d url=%s", number, absolute)
         await page.goto(
             absolute,
-            wait_until="domcontentloaded",
+            wait_until="load",
             timeout=navigation_timeout_ms,
         )
-        if await _collect(page, pagination.extract, found) == 0:
+        logger.debug("loaded url=%s", page.url)
+        await _wait_for_extract(page, pagination.extract, pagination.wait.timeout_ms)
+        raw_count, added = await _collect(page, pagination.extract, found)
+        logger.debug("template page %d: %d link(s), %d new", number, raw_count, added)
+        if raw_count == 0 or added == 0:
             break
 
 
 async def _by_scroll(page: Page, pagination: Pagination, found: Deduplicator) -> None:
     for _ in range(pagination.max_pages):
-        if await _collect(page, pagination.extract, found) == 0:
+        raw_count, _ = await _collect(page, pagination.extract, found)
+        if raw_count == 0:
             break
 
         previous = await _signature(page, pagination.extract)
@@ -103,14 +110,15 @@ async def _by_scroll(page: Page, pagination: Pagination, found: Deduplicator) ->
             break
 
 
-async def _collect(page: Page, step: Step, found: Deduplicator) -> int:
-    """Extract links, add new ones to *found*, and return the raw count."""
+async def _collect(page: Page, step: Step, found: Deduplicator) -> tuple[int, int]:
+    """Extract links, add new ones to *found*, and return (raw, added) counts."""
     values = _as_list(await execute_step(page, step))
+    added = 0
     for href in values:
         absolute = resolve_url(href, page.url)
-        if absolute is not None:
-            found.add(absolute)
-    return len(values)
+        if absolute is not None and found.add(absolute):
+            added += 1
+    return len(values), added
 
 
 async def _signature(page: Page, step: Step) -> tuple[str, str]:
@@ -142,6 +150,14 @@ async def _wait_for_change(
             return True
 
     return False
+
+
+async def _wait_for_extract(page: Page, step: Step, timeout_ms: int) -> None:
+    if step.locator is None:  # pragma: no cover - guarded by schema validation
+        return
+    locator = resolve_locator(page, step.locator)
+    with contextlib.suppress(PlaywrightError):
+        await locator.first.wait_for(state="attached", timeout=timeout_ms)
 
 
 async def _has_next(page: Page, step: Step) -> bool:

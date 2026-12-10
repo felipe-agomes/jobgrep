@@ -32,7 +32,7 @@ def test_load_example_connector(repo_root: Path) -> None:
 
 def test_load_connectors_keys_by_id(repo_root: Path) -> None:
     connectors = load_connectors(repo_root / "connectors")
-    assert set(connectors) == {"example"}
+    assert set(connectors) == {"example", "nexti", "nttdata"}
 
 
 def test_missing_connectors_directory(tmp_path: Path) -> None:

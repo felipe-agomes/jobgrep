@@ -1,0 +1,113 @@
+id: nttdata
+source: dom
+
+base_url: https://careers.emeal.nttdata.com/s/?language=pt_BR
+
+list:
+  steps:
+    - name: Reject cookies
+      optional: true
+      timeout_ms: 3000
+      action:
+        type: click
+      locator:
+        frame: ["#ifrmCookieBanner"]
+        strategy: role
+        role: button
+        name: Decline
+        exact: true
+
+    - name: Fill search term
+      action:
+        type: fill
+        value: "{{term}}"
+      locator:
+        strategy: placeholder
+        value: "Encontre a oportunidade que está procurando"
+
+    - name: Submit search
+      wait_after_ms: 2000
+      action:
+        type: click
+      locator:
+        strategy: role
+        role: button
+        name: Pesquisar
+        exact: true
+
+  pagination:
+    mode: numbered
+    start_page: 1
+    max_pages: 20
+    wait:
+      change: dom
+      timeout_ms: 5000
+    extract:
+      name: Get job links
+      action:
+        type: extract
+        as: attribute
+        attribute: href
+        multiple: list
+      locator:
+        strategy: role
+        role: link
+        name: Ver mais
+        exact: true
+    next:
+      name: Go to next page
+      action:
+        type: click
+      locator:
+        strategy: text
+        value: "{{next_page}}"
+        exact: true
+
+detail:
+  steps:
+    - name: Wait for the job content
+      action:
+        type: wait
+        ms: 3000
+
+    - name: Reject cookies
+      optional: true
+      timeout_ms: 3000
+      action:
+        type: click
+      locator:
+        frame: ["#ifrmCookieBanner"]
+        strategy: role
+        role: button
+        name: Decline
+        exact: true
+
+    - name: Open requirements
+      optional: true
+      timeout_ms: 10000
+      wait_after_ms: 1500
+      action:
+        type: click
+      locator:
+        strategy: role
+        role: tab
+        nth: 1
+
+  fields:
+    - name: Title
+      action:
+        type: extract
+        as: text
+        multiple: first
+      locator:
+        strategy: css
+        value: "h1"
+
+    - name: Description
+      action:
+        type: extract
+        as: text
+        multiple: join
+      locator:
+        strategy: css
+        value: ".slds-tabs_scoped__content"

@@ -47,5 +47,5 @@ def _as_text(result: ActionResult) -> str:
     if result is None:
         return ""
     if isinstance(result, list):
-        return "\n".join(result)
-    return str(result)
+        return "\n".join(result).strip()
+    return str(result).strip()

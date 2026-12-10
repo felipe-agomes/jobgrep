@@ -1,0 +1,68 @@
+id: nexti
+source: dom
+
+base_url: https://people.talentbrand.com.br
+
+list:
+  # The search form is JavaScript-driven; the results page also accepts the
+  # query as GET parameters, which is simpler and more reliable to drive.
+  url: "https://people.talentbrand.com.br/c/nexti?q%5Bby_name_city_or_state%5D={{term}}&page=1"
+  steps: []
+
+  pagination:
+    mode: url_template
+    start_page: 1
+    max_pages: 20
+    wait:
+      change: dom
+      timeout_ms: 3000
+    extract:
+      name: Get job links
+      action:
+        type: extract
+        as: attribute
+        attribute: href
+        multiple: list
+      locator:
+        strategy: css
+        value: ".link-grey"
+    url_template: "https://people.talentbrand.com.br/c/nexti?q%5Bby_name_city_or_state%5D={{term}}&page={{page}}"
+
+detail:
+  steps: []
+  fields:
+    - name: Title
+      action:
+        type: extract
+        as: text
+        multiple: first
+      locator:
+        strategy: css
+        value: "#public-job-title"
+
+    - name: Location
+      action:
+        type: extract
+        as: text
+        multiple: first
+      locator:
+        strategy: css
+        value: ".public-job-location"
+
+    - name: Tags
+      action:
+        type: extract
+        as: text
+        multiple: list
+      locator:
+        strategy: css
+        value: ".public-job-tags li"
+
+    - name: Description
+      action:
+        type: extract
+        as: text
+        multiple: join
+      locator:
+        strategy: css
+        value: ".public-job-content"

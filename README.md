@@ -4,9 +4,9 @@ Configurable job listing scraper driven by declarative YAML **connectors**.
 Each connector describes how to search a portal, walk through the result
 pages and extract job details. Results are exported to a report.
 
-> Status: stage 5 (report + CLI). The full pipeline works end to end:
-> validate config, run searches, scrape details concurrently and export an
-> Excel report. Next: port the real connectors and harden against live sites.
+> Status: stage 6 (live connectors). The full pipeline works end to end and the
+> NTT DATA and Nexti connectors have been ported and validated against the live
+> portals. Next up: hardening (waits/retries per site) and optional history.
 
 ## Requirements
 
@@ -45,6 +45,19 @@ uv run jobgrep run --connector my-portal --term backend --headed
 # Show the CLI help
 uv run jobgrep --help
 ```
+
+## Included connectors
+
+- `example` — local HTML mock used by tests; the safe default in `searches.yaml`.
+- `nttdata` — NTT DATA EMEAL careers (search form, numbered pagination, detail
+  tabs). The detail flow waits for the Lightning page and opens the second tab
+  so the requirements are included in the description.
+- `nexti` — Nexti/TalentBrand (search via GET query + `url_template`
+  pagination, detail fields: title, location, tags, description).
+
+Real connectors live in `connectors/`. Add an entry to `searches.yaml` (or a
+local, gitignored `searches.local.yaml`) and run
+`jobgrep run --connector <id> [--term <term>]`.
 
 ## Project layout
 

@@ -3,3 +3,9 @@
 - connector: example
   terms:
     - developer
+
+# Real connectors (uncomment and add your own terms):
+# - connector: nttdata
+#   terms: [developer]
+# - connector: nexti
+#   terms: [assistente]
