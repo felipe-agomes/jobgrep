@@ -18,9 +18,9 @@ def render_placeholders(data: Any, values: dict[str, Any]) -> Any:
     """
     if isinstance(data, str):
         return PLACEHOLDER_PATTERN.sub(
-            lambda match: str(values[match.group(1)])
-            if match.group(1) in values
-            else match.group(0),
+            lambda match: (
+                str(values[match.group(1)]) if match.group(1) in values else match.group(0)
+            ),
             data,
         )
     if isinstance(data, dict):

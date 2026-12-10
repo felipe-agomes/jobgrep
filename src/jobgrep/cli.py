@@ -10,6 +10,7 @@ from rich.table import Table
 
 from jobgrep import __version__
 from jobgrep.config import (
+    load_connectors,
     load_for_searches,
     load_searches,
     load_settings,
@@ -82,9 +83,7 @@ def validate(
     connectors: Path = typer.Option(
         Path("connectors"), "--connectors", "-c", help="Directory with connector YAML files."
     ),
-    searches: Path = typer.Option(
-        Path("searches.yaml"), "--searches", "-s", help="Searches file."
-    ),
+    searches: Path = typer.Option(Path("searches.yaml"), "--searches", "-s", help="Searches file."),
     settings: Path = typer.Option(
         Path("settings.yaml"), "--settings", help="Global settings file."
     ),
@@ -125,8 +124,6 @@ def list_connectors(
 ) -> None:
     """List the available connectors and their ids."""
     try:
-        from jobgrep.config import load_connectors
-
         loaded = load_connectors(connectors)
     except JobgrepError as exc:
         console.print(f"[bold red]error:[/] {exc}")
@@ -137,17 +134,16 @@ def list_connectors(
 
 @app.command()
 def run(
-    searches: Path = typer.Option(
-        Path("searches.yaml"), "--searches", "-s", help="Searches file."
-    ),
+    searches: Path = typer.Option(Path("searches.yaml"), "--searches", "-s", help="Searches file."),
     connectors: Path = typer.Option(
         Path("connectors"), "--connectors", "-c", help="Directory with connector YAML files."
     ),
 ) -> None:
     """Run the configured searches (available from stage 3 onwards)."""
     console.print(
-        "[yellow]not available yet:[/] the scraper engine arrives in stage 2 "
-        "and pagination/reporting in stage 3."
+        f"[yellow]not available yet:[/] would run [cyan]{searches}[/] using connectors "
+        f"from [cyan]{connectors}[/].\n"
+        "The scraper engine arrives in stage 2 and pagination/reporting in stage 3."
     )
     raise typer.Exit(code=2)
 

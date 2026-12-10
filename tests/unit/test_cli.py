@@ -50,9 +50,7 @@ def test_validate_reports_missing_connector(repo_root: Path, tmp_path: Path) -> 
     assert "ghost" in result.output
 
 
-def test_validate_without_settings_uses_defaults(
-    repo_root: Path, tmp_path: Path
-) -> None:
+def test_validate_without_settings_uses_defaults(repo_root: Path, tmp_path: Path) -> None:
     result = runner.invoke(
         app,
         [

@@ -42,6 +42,8 @@ src/jobgrep/
   config/            # YAML loading + {{placeholder}} rendering
   cli.py             # typer commands
 tests/               # unit and end-to-end tests
+Makefile             # developer shortcuts
+.github/workflows/   # CI (ruff + basedpyright + pytest)
 ```
 
 ## Connector schema
@@ -134,8 +136,21 @@ Extraction also supports `attribute` (for `as: attribute`) and
 Every term becomes a separate task. Unknown placeholders are left untouched so
 the engine can resolve them later (for example `{{next_page}}`).
 
-## Tests
+## Tests and quality checks
 
 ```bash
-uv run pytest
+make test          # uv run pytest
+make lint          # ruff check
+make format        # ruff format + ruff check --fix
+make typecheck     # basedpyright
+make check         # lint + format-check + typecheck + tests
+make pre-commit    # run pre-commit on every file
 ```
+
+`make hooks` installs the git pre-commit hook (ruff check, ruff format and
+basedpyright). CI runs the same checks on every push and pull request.
+
+Configuration lives in `pyproject.toml`:
+- `[tool.ruff]` — linter + formatter
+- `[tool.basedpyright]` — type checker
+

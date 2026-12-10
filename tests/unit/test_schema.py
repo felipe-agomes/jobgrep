@@ -138,7 +138,7 @@ def test_unknown_keys_are_rejected() -> None:
 def test_connector_needs_entry_url() -> None:
     data = connector_data()
     del data["base_url"]
-    with pytest.raises(ValidationError, match="needs 'list.url' or 'base_url'"):
+    with pytest.raises(ValidationError, match=r"needs 'list\.url' or 'base_url'"):
         Connector.model_validate(data)
 
 

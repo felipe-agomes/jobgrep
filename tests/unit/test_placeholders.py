@@ -33,18 +33,12 @@ def test_whitespace_inside_braces_is_accepted() -> None:
 
 def test_render_connector_replaces_term(repo_root: Path) -> None:
     connector = load_connector(repo_root / "connectors" / "example.yml")
-    fill_step = next(
-        step
-        for step in connector.list.steps
-        if step.action.type is ActionType.FILL
-    )
+    fill_step = next(step for step in connector.list.steps if step.action.type is ActionType.FILL)
     assert fill_step.action.value == "{{term}}"
 
     rendered = render_connector(connector, {"term": "python"})
     rendered_fill = next(
-        step
-        for step in rendered.list.steps
-        if step.action.type is ActionType.FILL
+        step for step in rendered.list.steps if step.action.type is ActionType.FILL
     )
     assert rendered_fill.action.value == "python"
 

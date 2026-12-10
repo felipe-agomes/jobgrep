@@ -118,14 +118,12 @@ class Locator(BaseModel):
     frame: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def _validate_required_fields(self) -> "Locator":
+    def _validate_required_fields(self) -> Locator:
         if self.strategy is Strategy.ROLE:
             if not self.role:
                 raise ValueError("strategy 'role' requires the 'role' field")
         elif not self.value:
-            raise ValueError(
-                f"strategy '{self.strategy.value}' requires the 'value' field"
-            )
+            raise ValueError(f"strategy '{self.strategy.value}' requires the 'value' field")
         return self
 
 
@@ -147,7 +145,7 @@ class Action(BaseModel):
     multiple: MultipleMode = MultipleMode.JOIN
 
     @model_validator(mode="after")
-    def _validate_required_fields(self) -> "Action":
+    def _validate_required_fields(self) -> Action:
         required: dict[ActionType, tuple[str, object]] = {
             ActionType.FILL: ("value", self.value),
             ActionType.PRESS: ("key", self.key),
@@ -159,15 +157,14 @@ class Action(BaseModel):
         if rule is not None:
             field_name, field_value = rule
             if field_value is None:
-                raise ValueError(
-                    f"action '{self.type.value}' requires the '{field_name}' field"
-                )
+                raise ValueError(f"action '{self.type.value}' requires the '{field_name}' field")
 
-        if self.type is ActionType.EXTRACT:
-            if self.extract_as is ExtractAs.ATTRIBUTE and not self.attribute:
-                raise ValueError(
-                    "action 'extract' with as='attribute' requires the 'attribute' field"
-                )
+        if (
+            self.type is ActionType.EXTRACT
+            and self.extract_as is ExtractAs.ATTRIBUTE
+            and not self.attribute
+        ):
+            raise ValueError("action 'extract' with as='attribute' requires the 'attribute' field")
         return self
 
 
@@ -184,7 +181,7 @@ class Step(BaseModel):
     wait_after_ms: int = Field(default=0, ge=0)
 
     @model_validator(mode="after")
-    def _validate_locator(self) -> "Step":
+    def _validate_locator(self) -> Step:
         if self.action.type not in LOCATORLESS_ACTIONS and self.locator is None:
             raise ValueError(
                 f"step '{self.name}': action '{self.action.type.value}' requires a locator"
@@ -213,17 +210,13 @@ class Pagination(BaseModel):
     url_template: str | None = None
 
     @model_validator(mode="after")
-    def _validate_mode(self) -> "Pagination":
+    def _validate_mode(self) -> Pagination:
         if self.extract.action.type is not ActionType.EXTRACT:
             raise ValueError("pagination 'extract' step must use the 'extract' action")
         if self.mode in MODES_WITH_NEXT and self.next is None:
-            raise ValueError(
-                f"pagination mode '{self.mode.value}' requires a 'next' step"
-            )
+            raise ValueError(f"pagination mode '{self.mode.value}' requires a 'next' step")
         if self.mode is PaginationMode.URL_TEMPLATE and not self.url_template:
-            raise ValueError(
-                "pagination mode 'url_template' requires the 'url_template' field"
-            )
+            raise ValueError("pagination mode 'url_template' requires the 'url_template' field")
         return self
 
 
@@ -238,11 +231,10 @@ class FieldSpec(BaseModel):
     multiple: MultipleMode | None = None
 
     @model_validator(mode="after")
-    def _validate_action(self) -> "FieldSpec":
+    def _validate_action(self) -> FieldSpec:
         if self.action.type is not ActionType.EXTRACT:
             raise ValueError(
-                f"field '{self.name}' must use the 'extract' action, "
-                f"got '{self.action.type.value}'"
+                f"field '{self.name}' must use the 'extract' action, got '{self.action.type.value}'"
             )
         return self
 
@@ -267,7 +259,7 @@ class DetailSection(BaseModel):
     fields: list[FieldSpec] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def _validate_unique_names(self) -> "DetailSection":
+    def _validate_unique_names(self) -> DetailSection:
         names = [field.name for field in self.fields]
         duplicates = sorted({name for name in names if names.count(name) > 1})
         if duplicates:
@@ -292,7 +284,7 @@ class Connector(BaseModel):
     detail: DetailSection
 
     @model_validator(mode="after")
-    def _validate_entry_url(self) -> "Connector":
+    def _validate_entry_url(self) -> Connector:
         if not self.list.url and not self.base_url:
             raise ValueError("connector needs 'list.url' or 'base_url'")
         if self.source is SourceType.HTTP:

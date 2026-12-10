@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any
 
 import yaml
 from pydantic import BaseModel, ValidationError
@@ -17,8 +17,6 @@ from jobgrep.errors import (
 from jobgrep.schema import Connector, Search, Settings
 
 YAML_SUFFIXES = frozenset({".yml", ".yaml"})
-
-ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
 def format_validation_error(exc: ValidationError) -> str:
@@ -48,7 +46,7 @@ def _read_yaml(path: Path) -> Any:
     return data
 
 
-def _validate(
+def _validate[ModelT: BaseModel](
     model: type[ModelT],
     data: Any,
     path: Path,
@@ -74,23 +72,17 @@ def load_connectors(directory: str | Path) -> dict[str, Connector]:
 
     connectors: dict[str, Connector] = {}
     files = sorted(
-        path
-        for path in directory.iterdir()
-        if path.is_file() and path.suffix in YAML_SUFFIXES
+        path for path in directory.iterdir() if path.is_file() and path.suffix in YAML_SUFFIXES
     )
     for path in files:
         connector = load_connector(path)
         if connector.id in connectors:
-            raise DuplicateConnectorError(
-                f"duplicate connector id '{connector.id}'", source=path
-            )
+            raise DuplicateConnectorError(f"duplicate connector id '{connector.id}'", source=path)
         connectors[connector.id] = connector
     return connectors
 
 
-def load_for_searches(
-    directory: str | Path, searches: list[Search]
-) -> dict[str, Connector]:
+def load_for_searches(directory: str | Path, searches: list[Search]) -> dict[str, Connector]:
     """Load all connectors and ensure every search target exists."""
     connectors = load_connectors(directory)
     missing = sorted(
@@ -109,9 +101,7 @@ def load_searches(path: str | Path) -> list[Search]:
     path = Path(path)
     data = _read_yaml(path)
     if not isinstance(data, list):
-        raise ConfigError(
-            "searches file must contain a list of entries", source=path
-        )
+        raise ConfigError("searches file must contain a list of entries", source=path)
     try:
         return [Search.model_validate(entry) for entry in data]
     except ValidationError as exc:
