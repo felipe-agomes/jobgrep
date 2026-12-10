@@ -5,7 +5,7 @@
     - developer
 
 # Real connectors (uncomment and add your own terms):
-# - connector: nttdata
-#   terms: [developer]
-# - connector: nexti
-#   terms: [assistente]
+- connector: nttdata
+  terms: [developer]
+- connector: nexti
+  terms: [assistente]
