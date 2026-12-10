@@ -4,10 +4,9 @@ Configurable job listing scraper driven by declarative YAML **connectors**.
 Each connector describes how to search a portal, walk through the result
 pages and extract job details. Results are exported to a report.
 
-> Status: stage 3 (list + pagination). Schema, configuration, CLI validation,
-> the Playwright action engine and the job-list walker (all pagination modes
-> with in-memory de-duplication) are implemented. Detail extraction and
-> reporting arrive next.
+> Status: stage 4 (detail + concurrency). Schema, configuration, CLI
+> validation, the action engine, the job-list walker and concurrent detail
+> extraction with retries are implemented. Reporting arrives next.
 
 ## Requirements
 
@@ -161,6 +160,16 @@ resolved against the page URL and de-duplicated by canonical URL (fragments,
 
 Every term becomes a separate task. Unknown placeholders are left untouched so
 the engine can resolve them later (for example `{{next_page}}`).
+
+## Detail extraction
+
+Each job URL is opened in its own page (up to `runtime.concurrency` at once).
+`detail.steps` run on the page and every `detail.fields` entry becomes a report
+column. `multiple` can be overridden per field.
+
+Failures are retried up to `runtime.retries` times with linear backoff
+(`runtime.retry_delay_ms`). A job that still fails is kept as a failure entry
+so a partial report can still be produced.
 
 ## Tests and quality checks
 
