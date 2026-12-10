@@ -1,0 +1,141 @@
+# jobgrep
+
+Configurable job listing scraper driven by declarative YAML **connectors**.
+Each connector describes how to search a portal, walk through the result
+pages and extract job details. Results are exported to a report.
+
+> Status: stage 1 (foundation). Schema, configuration loading and CLI
+> validation are implemented. The scraper engine arrives in stage 2.
+
+## Requirements
+
+- Python 3.12+
+- [uv](https://docs.astral.sh/uv/)
+
+## Installation
+
+```bash
+uv sync
+```
+
+## Usage
+
+```bash
+# Validate settings, searches and connectors (no browser required)
+uv run jobgrep validate
+
+# List available connectors
+uv run jobgrep list-connectors
+
+# Show the CLI help
+uv run jobgrep --help
+```
+
+## Project layout
+
+```
+settings.yaml        # browser / runtime / output settings
+searches.yaml        # connectors to run and their search terms
+connectors/*.yml     # one file per job portal
+src/jobgrep/
+  schema/            # pydantic models (connector, search, settings)
+  config/            # YAML loading + {{placeholder}} rendering
+  cli.py             # typer commands
+tests/               # unit and end-to-end tests
+```
+
+## Connector schema
+
+```yaml
+id: my-portal
+source: dom                  # dom (http is reserved for a future API source)
+base_url: https://example.com
+
+list:
+  url: https://example.com/jobs   # optional, defaults to base_url
+  steps:
+    - name: Accept cookies
+      optional: true             # a failure here does not abort the run
+      timeout_ms: 2000
+      wait_after_ms: 300
+      action: { type: click }
+      locator:
+        frame: ["#cookie-iframe"]   # zero or more nested iframes
+        strategy: role
+        role: button
+        name: Decline
+        exact: true
+
+    - name: Fill search term
+      action: { type: fill, value: "{{term}}" }
+      locator: { strategy: placeholder, value: "Search jobs" }
+
+  pagination:
+    mode: numbered               # numbered | next_link | url_template | scroll | load_more | none
+    start_page: 1
+    max_pages: 50
+    wait: { change: dom, timeout_ms: 5000 }
+    extract:
+      action: { type: extract, as: attribute, attribute: href, multiple: list }
+      locator: { strategy: css, value: "a.job-link" }
+    next:
+      action: { type: click }
+      locator: { strategy: text, value: "{{next_page}}", exact: true }
+
+detail:
+  steps:
+    - name: Open requirements
+      action: { type: click }
+      locator: { strategy: role, role: tab, name: Requirements }
+
+  fields:
+    - name: Title
+      locator: { strategy: css, value: "h1" }
+
+    - name: Description
+      action: { type: extract, as: text, multiple: join }
+      locator: { strategy: css, value: ".job-description" }
+```
+
+### Locator strategies
+
+`css`, `role`, `text`, `placeholder`, `label`, `testid`.
+
+Common options: `frame` (list of iframe selectors), `exact`, `nth`, `has_text`.
+`role` requires `role`; the other strategies require `value`.
+
+### Actions
+
+| Action | Required fields | Description |
+|---|---|---|
+| `click` | — | Click the element |
+| `fill` | `value` | Type into an input |
+| `press` | `key` | Press a keyboard key |
+| `select_option` | `option` | Select one or more options |
+| `check` | — | Check a checkbox/radio |
+| `hover` | — | Hover the element |
+| `scroll` | — | Scroll the element into view |
+| `wait` | `ms` | Wait for a fixed amount of time |
+| `goto` | `url` | Navigate to a URL (no locator) |
+| `extract` | `as` | Extract `text`, `attribute`, `value`, `html` or `count` |
+
+Extraction also supports `attribute` (for `as: attribute`) and
+`multiple`: `first`, `join` or `list`.
+
+## Searches
+
+```yaml
+- connector: my-portal
+  terms: [developer, backend]
+  params:
+    seniority: senior      # available as {{seniority}} in the connector
+```
+
+Every term becomes a separate task. Unknown placeholders are left untouched so
+the engine can resolve them later (for example `{{next_page}}`).
+
+## Tests
+
+```bash
+uv run pytest
+```

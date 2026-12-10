@@ -1,0 +1,5 @@
+# Each entry runs one connector with one or more search terms.
+# Every term becomes a separate task; results are merged per connector.
+- connector: example
+  terms:
+    - developer
