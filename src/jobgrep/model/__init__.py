@@ -1,0 +1,6 @@
+"""Job data model and de-duplication helpers."""
+
+from jobgrep.model.dedupe import Deduplicator
+from jobgrep.model.urls import canonical_url, resolve_url
+
+__all__ = ["Deduplicator", "canonical_url", "resolve_url"]

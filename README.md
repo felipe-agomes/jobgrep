@@ -4,9 +4,10 @@ Configurable job listing scraper driven by declarative YAML **connectors**.
 Each connector describes how to search a portal, walk through the result
 pages and extract job details. Results are exported to a report.
 
-> Status: stage 2 (engine). Schema, configuration loading, CLI validation and
-> the Playwright action engine are implemented. List/detail flows and reporting
-> arrive in the next stages.
+> Status: stage 3 (list + pagination). Schema, configuration, CLI validation,
+> the Playwright action engine and the job-list walker (all pagination modes
+> with in-memory de-duplication) are implemented. Detail extraction and
+> reporting arrive next.
 
 ## Requirements
 
@@ -132,6 +133,22 @@ Common options: `frame` (list of iframe selectors), `exact`, `nth`, `has_text`.
 
 Extraction also supports `attribute` (for `as: attribute`) and
 `multiple`: `first`, `join` or `list`.
+
+### Pagination modes
+
+| Mode | Description | Requires |
+|---|---|---|
+| `none` | Single page | `extract` |
+| `numbered` | Clicks page-number buttons; `{{next_page}}` is rendered per page | `extract`, `next` |
+| `next_link` | Clicks a fixed "next" link/button | `extract`, `next` |
+| `url_template` | Navigates to a URL template using `{{page}}` / `{{next_page}}` | `extract`, `url_template` |
+| `load_more` | Clicks a load-more button until it disappears | `extract`, `next` |
+| `scroll` | Scrolls to the bottom until no new links appear | `extract` |
+
+The walker stops at `max_pages`, when the next element disappears, or when the
+page content/URL does not change within `pagination.wait.timeout_ms`. Links are
+resolved against the page URL and de-duplicated by canonical URL (fragments,
+`utm_*`/click-id parameters and trailing slashes are ignored).
 
 ## Searches
 
