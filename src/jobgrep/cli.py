@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from pathlib import Path
 
 import typer
@@ -16,7 +18,9 @@ from jobgrep.config import (
     load_settings,
     render_connector,
 )
-from jobgrep.errors import JobgrepError
+from jobgrep.errors import ConfigError, JobgrepError
+from jobgrep.flow import run_searches
+from jobgrep.report import ConnectorReport, build_output_path, create_writer
 from jobgrep.schema import Connector, Settings
 
 app = typer.Typer(
@@ -138,14 +142,81 @@ def run(
     connectors: Path = typer.Option(
         Path("connectors"), "--connectors", "-c", help="Directory with connector YAML files."
     ),
+    settings: Path = typer.Option(
+        Path("settings.yaml"), "--settings", help="Global settings file."
+    ),
+    connector: str | None = typer.Option(
+        None, "--connector", "-C", help="Only run this connector id."
+    ),
+    term: str | None = typer.Option(None, "--term", "-t", help="Only run this search term."),
+    headed: bool = typer.Option(False, "--headed", help="Show the browser window."),
+    verbose: bool = typer.Option(False, "--verbose", "-v", help="Enable debug logs."),
 ) -> None:
-    """Run the configured searches (available from stage 3 onwards)."""
-    console.print(
-        f"[yellow]not available yet:[/] would run [cyan]{searches}[/] using connectors "
-        f"from [cyan]{connectors}[/].\n"
-        "The scraper engine arrives in stage 2 and pagination/reporting in stage 3."
+    """Run the configured searches and write the report."""
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(levelname)s %(name)s: %(message)s",
+        force=True,
     )
-    raise typer.Exit(code=2)
+
+    try:
+        runtime_settings = load_settings(settings) if settings.exists() else Settings()
+        if headed:
+            runtime_settings.browser.headless = False
+
+        search_entries = load_searches(searches)
+        loaded = load_for_searches(connectors, search_entries)
+
+        reports = asyncio.run(
+            run_searches(
+                runtime_settings,
+                loaded,
+                search_entries,
+                connector=connector,
+                term=term,
+            )
+        )
+        paths = _write_reports(runtime_settings, reports)
+    except JobgrepError as exc:
+        console.print(f"[bold red]error:[/] {exc}")
+        raise typer.Exit(code=1) from exc
+
+    _print_run_summary(reports)
+    for path in paths:
+        console.print(f"[green]saved[/] {path}")
+
+
+def _write_reports(settings: Settings, reports: list[ConnectorReport]) -> list[Path]:
+    if not settings.output.formats:
+        raise ConfigError("no output formats configured")
+
+    paths: list[Path] = []
+    for output_format in settings.output.formats:
+        writer = create_writer(output_format)
+        destination = build_output_path(settings, writer.extension)
+        paths.append(writer.write(reports, destination))
+    return paths
+
+
+def _print_run_summary(reports: list[ConnectorReport]) -> None:
+    table = Table(title="Run summary")
+    table.add_column("connector", style="cyan", no_wrap=True)
+    table.add_column("jobs", justify="right")
+    table.add_column("failures", justify="right")
+
+    for report in reports:
+        table.add_row(
+            report.connector_id,
+            str(len(report.records)),
+            str(len(report.failures)),
+        )
+    console.print(table)
+
+    total_failures = sum(len(report.failures) for report in reports)
+    if total_failures:
+        console.print(
+            f"[yellow]warning:[/] {total_failures} job(s) failed; see the Failures sheet."
+        )
 
 
 if __name__ == "__main__":

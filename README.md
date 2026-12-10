@@ -4,9 +4,9 @@ Configurable job listing scraper driven by declarative YAML **connectors**.
 Each connector describes how to search a portal, walk through the result
 pages and extract job details. Results are exported to a report.
 
-> Status: stage 4 (detail + concurrency). Schema, configuration, CLI
-> validation, the action engine, the job-list walker and concurrent detail
-> extraction with retries are implemented. Reporting arrives next.
+> Status: stage 5 (report + CLI). The full pipeline works end to end:
+> validate config, run searches, scrape details concurrently and export an
+> Excel report. Next: port the real connectors and harden against live sites.
 
 ## Requirements
 
@@ -35,6 +35,12 @@ uv run jobgrep validate
 
 # List available connectors
 uv run jobgrep list-connectors
+
+# Run every configured search and write reports/
+uv run jobgrep run
+
+# Run a single connector/term with a visible browser
+uv run jobgrep run --connector my-portal --term backend --headed
 
 # Show the CLI help
 uv run jobgrep --help
@@ -170,6 +176,17 @@ column. `multiple` can be overridden per field.
 Failures are retried up to `runtime.retries` times with linear backoff
 (`runtime.retry_delay_ms`). A job that still fails is kept as a failure entry
 so a partial report can still be produced.
+
+## Reports
+
+`jobgrep run` writes an `.xlsx` report with one sheet per connector and a
+`Failures` sheet when any job failed. Columns are `url`, `term`, `scraped_at`
+plus every extracted field (union across jobs, in order of first appearance).
+A connector that found no jobs still gets a header-only sheet.
+
+The output path comes from `settings.yaml`: `output.directory`,
+`output.filename` (supports `{timestamp}`) and `output.formats`. Excel is the
+only implemented format; CSV/JSON plug into the same writer interface later.
 
 ## Tests and quality checks
 

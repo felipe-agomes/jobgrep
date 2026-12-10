@@ -13,3 +13,11 @@ class JobRecord:
     url: str
     data: dict[str, str] = field(default_factory=dict)
     term: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class JobFailure:
+    """A job URL that could not be scraped."""
+
+    url: str
+    error: str

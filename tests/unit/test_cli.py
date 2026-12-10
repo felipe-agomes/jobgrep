@@ -82,3 +82,23 @@ def test_version() -> None:
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
     assert "jobgrep" in result.output
+
+
+def test_run_rejects_unknown_connector(repo_root: Path) -> None:
+    result = runner.invoke(
+        app,
+        [
+            "run",
+            "--connectors",
+            str(repo_root / "connectors"),
+            "--searches",
+            str(repo_root / "searches.yaml"),
+            "--settings",
+            str(repo_root / "settings.yaml"),
+            "--connector",
+            "ghost",
+        ],
+    )
+
+    assert result.exit_code == 1
+    assert "ghost" in result.output

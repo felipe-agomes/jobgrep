@@ -6,20 +6,14 @@ import asyncio
 import logging
 from dataclasses import dataclass, field
 
-from playwright.async_api import Browser
+from playwright.async_api import Browser, BrowserContext
 from playwright.async_api import Error as PlaywrightError
 
 from jobgrep.flow.detail_page import extract_job
-from jobgrep.model import JobRecord
+from jobgrep.model import JobFailure, JobRecord
 from jobgrep.schema import DetailSection
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass(slots=True)
-class JobFailure:
-    url: str
-    error: str
 
 
 @dataclass(slots=True)
@@ -31,7 +25,7 @@ class DetailResult:
 async def run_job_info(
     connector_id: str,
     detail: DetailSection,
-    browser: Browser,
+    browser: Browser | BrowserContext,
     urls: list[str],
     *,
     concurrency: int = 4,
@@ -71,7 +65,7 @@ async def run_job_info(
 
 
 async def _scrape_with_retries(
-    browser: Browser,
+    browser: Browser | BrowserContext,
     detail: DetailSection,
     *,
     connector_id: str,
